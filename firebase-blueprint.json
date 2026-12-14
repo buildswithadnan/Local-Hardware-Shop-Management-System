@@ -1,0 +1,809 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated THSMS user profile and active store selection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified user email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["DEV", "STAGING", "PROD"],
+          "description": "Selected development environment."
+        },
+        "activeStoreId": {
+          "type": "string",
+          "description": "Currently active store ID (optional)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "email", "displayName", "environment", "createdAt", "updatedAt"]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "THSMS retail store configuration and bounded membership index.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable store name."
+        },
+        "code": {
+          "type": "string",
+          "description": "Unique uppercase store code (3-16 chars)."
+        },
+        "currencyCode": {
+          "type": "string",
+          "description": "ISO 4217 3-letter currency code."
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA timezone identifier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the initializing store owner."
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["DEV", "STAGING", "PROD"],
+          "description": "Environment mode for this store."
+        },
+        "initialized": {
+          "type": "boolean",
+          "description": "Whether Phase 1 store initialization has completed."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list of member UIDs authorized to query this store (max 50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "code", "currencyCode", "timezone", "ownerUid", "environment", "initialized", "memberUids", "createdAt", "updatedAt"]
+    },
+    "EmployeeMembership": {
+      "title": "EmployeeMembership",
+      "description": "Employee membership and role assignment within a store.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "description": "Parent store document ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the employee (empty string if pre-invited by email)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Employee email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Employee display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["OWNER", "MANAGER", "CASHIER", "INVENTORY_CLERK", "VIEWER"],
+          "description": "Assigned role governing role-based navigation."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INVITED", "SUSPENDED"],
+          "description": "Membership status."
+        },
+        "invitedByUid": {
+          "type": "string",
+          "description": "UID of owner/manager who created the membership."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Denormalized bounded list of store member UIDs for rule-safe list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["storeId", "userId", "email", "displayName", "role", "status", "invitedByUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "StoreInvite": {
+      "title": "StoreInvite",
+      "description": "Pending employee invitation addressed to a verified email.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "storeName": { "type": "string" },
+        "storeCode": { "type": "string" },
+        "memberDocId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["MANAGER", "CASHIER", "INVENTORY_CLERK", "VIEWER"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACCEPTED", "REVOKED"]
+        },
+        "invitedByUid": { "type": "string" },
+        "acceptedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "storeName", "storeCode", "memberDocId", "email", "role", "status", "invitedByUid", "createdAt", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Append-only security and initialization audit event for a store.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "storeOwnerUid": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "storeOwnerUid", "actorUid", "actorEmail", "action", "details", "createdAt"]
+    },
+    "ProductCategory": {
+      "title": "ProductCategory",
+      "description": "Store-scoped product category taxonomy.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "description": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "name", "code", "description", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "Store-scoped product brand.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "name", "code", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store catalog product with SKU, Code 128/EAN-13 barcode, price, image, and initial stock.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "sku": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "brandId": { "type": "string" },
+        "brandName": { "type": "string" },
+        "barcode": { "type": "string" },
+        "barcodeFormat": { "type": "string", "enum": ["CODE_128", "EAN_13"] },
+        "unitPriceCents": { "type": "integer" },
+        "wholesalePriceCents": { "type": "integer" },
+        "costPriceCents": { "type": "integer" },
+        "currencyCode": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "initialStockQty": { "type": "integer" },
+        "currentStockQty": { "type": "integer" },
+        "reorderPoint": { "type": "integer" },
+        "stockLocation": { "type": "string" },
+        "stockInitialized": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId", "sku", "name", "description", "categoryId", "categoryName",
+        "brandId", "brandName", "barcode", "barcodeFormat", "unitPriceCents",
+        "costPriceCents", "currencyCode", "initialStockQty", "currentStockQty",
+        "reorderPoint", "stockLocation", "stockInitialized", "isActive",
+        "memberUids", "createdAt", "updatedAt"
+      ]
+    },
+    "BarcodeIndexEntry": {
+      "title": "BarcodeIndexEntry",
+      "description": "Atomic uniqueness reservation mapping normalized barcode to owning productId.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "barcode": { "type": "string" },
+        "barcodeFormat": { "type": "string", "enum": ["CODE_128", "EAN_13"] },
+        "productId": { "type": "string" },
+        "sku": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "barcode", "barcodeFormat", "productId", "sku", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SkuIndexEntry": {
+      "title": "SkuIndexEntry",
+      "description": "Atomic uniqueness reservation mapping uppercase SKU to owning productId.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "sku": { "type": "string" },
+        "productId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "sku", "productId", "memberUids", "createdAt", "updatedAt"]
+    },
+    "PriceHistoryEntry": {
+      "title": "PriceHistoryEntry",
+      "description": "Immutable price change audit entry for a product.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "productId": { "type": "string" },
+        "sku": { "type": "string" },
+        "previousPriceCents": { "type": "integer" },
+        "newPriceCents": { "type": "integer" },
+        "previousCostCents": { "type": "integer" },
+        "newCostCents": { "type": "integer" },
+        "currencyCode": { "type": "string" },
+        "reason": { "type": "string" },
+        "changedByUid": { "type": "string" },
+        "changedByEmail": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId", "productId", "sku", "previousPriceCents", "newPriceCents",
+        "previousCostCents", "newCostCents", "currencyCode", "reason",
+        "changedByUid", "changedByEmail", "memberUids", "createdAt"
+      ]
+    },
+    "StockInitializationRecord": {
+      "title": "StockInitializationRecord",
+      "description": "Immutable stock initialization audit record.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "productId": { "type": "string" },
+        "sku": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "reorderPoint": { "type": "integer" },
+        "location": { "type": "string" },
+        "note": { "type": "string" },
+        "initializedByUid": { "type": "string" },
+        "initializedByEmail": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId", "productId", "sku", "quantity", "reorderPoint", "location",
+        "note", "initializedByUid", "initializedByEmail", "memberUids", "createdAt"
+      ]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Store warehouse or retail branch location.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "isDefault": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "code", "name", "isDefault", "isActive", "memberUids", "createdAt", "updatedAt"]
+    },
+    "InventoryBalance": {
+      "title": "InventoryBalance",
+      "description": "Server-authoritative branch-scoped stock balance with 4-decimal fixed-point quantities and weighted-average costing.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "branchName": { "type": "string" },
+        "productId": { "type": "string" },
+        "sku": { "type": "string" },
+        "productName": { "type": "string" },
+        "unitOfMeasure": { "type": "string" },
+        "onHandScaled": { "type": "integer" },
+        "reservedScaled": { "type": "integer" },
+        "damagedScaled": { "type": "integer" },
+        "reorderPointScaled": { "type": "integer" },
+        "weightedAvgCostCents": { "type": "integer" },
+        "valuationCents": { "type": "integer" },
+        "currencyCode": { "type": "string" },
+        "isLowStock": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "lastMovementId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "productId", "sku", "unitOfMeasure", "onHandScaled", "weightedAvgCostCents", "valuationCents", "version", "memberUids", "createdAt", "updatedAt"]
+    },
+    "InventoryMovement": {
+      "title": "InventoryMovement",
+      "description": "Immutable stock movement ledger entry produced exclusively by Cloud Functions.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "productId": { "type": "string" },
+        "type": { "type": "string" },
+        "deltaScaled": { "type": "integer" },
+        "balanceBeforeScaled": { "type": "integer" },
+        "balanceAfterScaled": { "type": "integer" },
+        "unitCostCents": { "type": "integer" },
+        "wacBeforeCents": { "type": "integer" },
+        "wacAfterCents": { "type": "integer" },
+        "totalValueDeltaCents": { "type": "integer" },
+        "reason": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "productId", "type", "deltaScaled", "balanceAfterScaled", "actorUid", "memberUids", "createdAt"]
+    },
+    "StockCountRecord": {
+      "title": "StockCountRecord",
+      "description": "Physical stock count audit and variance record.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "productId": { "type": "string" },
+        "expectedScaled": { "type": "integer" },
+        "countedScaled": { "type": "integer" },
+        "varianceScaled": { "type": "integer" },
+        "varianceValueCents": { "type": "integer" },
+        "actorUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "productId", "expectedScaled", "countedScaled", "varianceScaled", "memberUids", "createdAt"]
+    },
+    "StockTransferRecord": {
+      "title": "StockTransferRecord",
+      "description": "Inter-branch stock transfer audit record.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "fromBranchId": { "type": "string" },
+        "toBranchId": { "type": "string" },
+        "productId": { "type": "string" },
+        "qtyScaled": { "type": "integer" },
+        "unitCostCents": { "type": "integer" },
+        "totalValueCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "fromBranchId", "toBranchId", "productId", "qtyScaled", "memberUids", "createdAt"]
+    },
+    "ReconciliationReport": {
+      "title": "ReconciliationReport",
+      "description": "Branch ledger-to-balance reconciliation verification report.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "checkedBalanceCount": { "type": "integer" },
+        "checkedMovementCount": { "type": "integer" },
+        "isClean": { "type": "boolean" },
+        "discrepancies": { "type": "array" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "checkedBalanceCount", "isClean", "memberUids", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Store customer directory entry with default pricing tier and credit ledger summary.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "defaultPricingTier": { "type": "string", "enum": ["RETAIL", "WHOLESALE"] },
+        "creditLimitCents": { "type": "integer" },
+        "outstandingBalanceCents": { "type": "integer" },
+        "totalSpentCents": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "name", "defaultPricingTier", "creditLimitCents", "outstandingBalanceCents", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SaleInvoice": {
+      "title": "SaleInvoice",
+      "description": "Immutable POS invoice snapshot with sequential invoice number, line items, and payment totals.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "sequenceNumber": { "type": "integer" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "pricingTier": { "type": "string", "enum": ["RETAIL", "WHOLESALE"] },
+        "lineItems": { "type": "array" },
+        "subtotalCents": { "type": "integer" },
+        "discountCents": { "type": "integer" },
+        "taxCents": { "type": "integer" },
+        "totalCents": { "type": "integer" },
+        "paidCents": { "type": "integer" },
+        "dueCents": { "type": "integer" },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PARTIAL", "CREDIT"] },
+        "idempotencyKey": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "invoiceNumber", "sequenceNumber", "totalCents", "paidCents", "dueCents", "paymentStatus", "memberUids", "createdAt"]
+    },
+    "SalePaymentRecord": {
+      "title": "SalePaymentRecord",
+      "description": "Payment tender record for a POS invoice or credit repayment.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "invoiceId": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "method": { "type": "string", "enum": ["CASH", "DIGITAL"] },
+        "amountCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "method", "amountCents", "memberUids", "createdAt"]
+    },
+    "CustomerLedgerEntry": {
+      "title": "CustomerLedgerEntry",
+      "description": "Immutable customer credit and payment ledger audit entry.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "invoiceId": { "type": "string" },
+        "entryType": { "type": "string" },
+        "deltaCents": { "type": "integer" },
+        "balanceAfterCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "customerId", "entryType", "deltaCents", "balanceAfterCents", "memberUids", "createdAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Store supplier directory entry with payment terms and payable balance.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "payableBalanceCents": { "type": "integer" },
+        "totalPurchasedCents": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "name", "payableBalanceCents", "memberUids", "createdAt"]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "Server-authoritative purchase order tracking ordered vs partially received quantities.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "poNumber": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "status": { "type": "string" },
+        "totalCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "poNumber", "supplierId", "status", "totalCents", "memberUids", "createdAt"]
+    },
+    "SupplierInvoice": {
+      "title": "SupplierInvoice",
+      "description": "Supplier payable bill with paid and due balances.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "totalCents": { "type": "integer" },
+        "paidCents": { "type": "integer" },
+        "dueCents": { "type": "integer" },
+        "status": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "supplierId", "invoiceNumber", "totalCents", "dueCents", "status", "memberUids", "createdAt"]
+    },
+    "SupplierPaymentRecord": {
+      "title": "SupplierPaymentRecord",
+      "description": "Immutable supplier disbursement with reference and bill allocations.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "reference": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "supplierId", "amountCents", "reference", "memberUids", "createdAt"]
+    },
+    "SupplierLedgerEntry": {
+      "title": "SupplierLedgerEntry",
+      "description": "Immutable supplier payable ledger entry.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "entryType": { "type": "string" },
+        "deltaCents": { "type": "integer" },
+        "balanceAfterCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "supplierId", "entryType", "deltaCents", "balanceAfterCents", "memberUids", "createdAt"]
+    },
+    "SalesReturnRecord": {
+      "title": "SalesReturnRecord",
+      "description": "Immutable customer return validated against original invoice quantities.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "invoiceId": { "type": "string" },
+        "returnNumber": { "type": "string" },
+        "totalRefundCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "invoiceId", "returnNumber", "totalRefundCents", "memberUids", "createdAt"]
+    },
+    "PurchaseReturnRecord": {
+      "title": "PurchaseReturnRecord",
+      "description": "Immutable supplier goods return deducting branch stock and crediting supplier payable.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "purchaseOrderId": { "type": "string" },
+        "returnNumber": { "type": "string" },
+        "totalCreditCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "purchaseOrderId", "returnNumber", "totalCreditCents", "memberUids", "createdAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Immutable store operating expense record.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "expenseNumber": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "expenseNumber", "amountCents", "memberUids", "createdAt"]
+    },
+    "CashbookEntry": {
+      "title": "CashbookEntry",
+      "description": "Immutable branch cashbook inflow/outflow ledger entry.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "entryType": { "type": "string" },
+        "direction": { "type": "string" },
+        "method": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "entryType", "direction", "method", "amountCents", "memberUids", "createdAt"]
+    },
+    "DailyClosingRecord": {
+      "title": "DailyClosingRecord",
+      "description": "Immutable end-of-day branch register closing and variance report.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "closingNumber": { "type": "string" },
+        "businessDate": { "type": "string" },
+        "expectedCashCents": { "type": "integer" },
+        "countedCashCents": { "type": "integer" },
+        "varianceCents": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeId", "branchId", "closingNumber", "businessDate", "expectedCashCents", "countedCashCents", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile and active store selection."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Store root configuration documents indexed by bounded memberUids."
+    },
+    "/stores/{storeId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/EmployeeMembership" },
+      "description": "Store employee membership and role assignments."
+    },
+    "/stores/{storeId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only store session and membership audit logs."
+    },
+    "/stores/{storeId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ProductCategory" },
+      "description": "Store product categories."
+    },
+    "/stores/{storeId}/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Store product brands."
+    },
+    "/stores/{storeId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Store product catalog entries."
+    },
+    "/stores/{storeId}/barcode_index/{barcodeId}": {
+      "schema": { "$ref": "#/entities/BarcodeIndexEntry" },
+      "description": "Unique barcode index enforcing store-wide uniqueness."
+    },
+    "/stores/{storeId}/sku_index/{skuId}": {
+      "schema": { "$ref": "#/entities/SkuIndexEntry" },
+      "description": "Unique SKU index enforcing store-wide uniqueness."
+    },
+    "/stores/{storeId}/products/{productId}/price_history/{historyId}": {
+      "schema": { "$ref": "#/entities/PriceHistoryEntry" },
+      "description": "Immutable price change audit history for a product."
+    },
+    "/stores/{storeId}/stock_inits/{initId}": {
+      "schema": { "$ref": "#/entities/StockInitializationRecord" },
+      "description": "Immutable stock initialization records."
+    },
+    "/stores/{storeId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Branch locations managed via Cloud Functions."
+    },
+    "/stores/{storeId}/inventory_balances/{balanceId}": {
+      "schema": { "$ref": "#/entities/InventoryBalance" },
+      "description": "Server-authoritative branch stock balances (client read-only)."
+    },
+    "/stores/{storeId}/inventory_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/InventoryMovement" },
+      "description": "Immutable stock movement ledger entries (client read-only)."
+    },
+    "/stores/{storeId}/stock_counts/{countId}": {
+      "schema": { "$ref": "#/entities/StockCountRecord" },
+      "description": "Stock count audits (client read-only)."
+    },
+    "/stores/{storeId}/stock_transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/StockTransferRecord" },
+      "description": "Inter-branch stock transfers (client read-only)."
+    },
+    "/stores/{storeId}/inventory_reconciliations/{reportId}": {
+      "schema": { "$ref": "#/entities/ReconciliationReport" },
+      "description": "Ledger reconciliation audit reports (client read-only)."
+    },
+    "/stores/{storeId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Store customers managed via Cloud Functions (client read-only)."
+    },
+    "/stores/{storeId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/SaleInvoice" },
+      "description": "Server-authoritative POS invoices (client read-only)."
+    },
+    "/stores/{storeId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SalePaymentRecord" },
+      "description": "Server-authoritative payment records (client read-only)."
+    },
+    "/stores/{storeId}/customer_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/CustomerLedgerEntry" },
+      "description": "Immutable customer credit ledger entries (client read-only)."
+    },
+    "/stores/{storeId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Store suppliers managed via Cloud Functions (client read-only)."
+    },
+    "/stores/{storeId}/purchase_orders/{poId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrder" },
+      "description": "Server-authoritative purchase orders (client read-only)."
+    },
+    "/stores/{storeId}/supplier_invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/SupplierInvoice" },
+      "description": "Server-authoritative supplier invoices (client read-only)."
+    },
+    "/stores/{storeId}/supplier_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SupplierPaymentRecord" },
+      "description": "Immutable supplier payments (client read-only)."
+    },
+    "/stores/{storeId}/supplier_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/SupplierLedgerEntry" },
+      "description": "Immutable supplier ledger entries (client read-only)."
+    },
+    "/stores/{storeId}/sales_returns/{returnId}": {
+      "schema": { "$ref": "#/entities/SalesReturnRecord" },
+      "description": "Immutable customer sales returns (client read-only)."
+    },
+    "/stores/{storeId}/purchase_returns/{returnId}": {
+      "schema": { "$ref": "#/entities/PurchaseReturnRecord" },
+      "description": "Immutable supplier purchase returns (client read-only)."
+    },
+    "/stores/{storeId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Immutable operating expenses (client read-only)."
+    },
+    "/stores/{storeId}/cashbook_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/CashbookEntry" },
+      "description": "Immutable branch cashbook ledger entries (client read-only)."
+    },
+    "/stores/{storeId}/daily_closings/{closingId}": {
+      "schema": { "$ref": "#/entities/DailyClosingRecord" },
+      "description": "Immutable branch daily register closings (client read-only)."
+    },
+    "/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StoreInvite" },
+      "description": "Email-addressed store employee invitations."
+    }
+  }
+}

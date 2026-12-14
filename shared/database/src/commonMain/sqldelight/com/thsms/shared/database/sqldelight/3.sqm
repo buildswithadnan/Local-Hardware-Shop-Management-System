@@ -1,0 +1,96 @@
+ALTER TABLE ProductRecord ADD COLUMN wholesale_price_cents INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS CustomerRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
+    address TEXT NOT NULL,
+    default_pricing_tier TEXT NOT NULL,
+    credit_limit_cents INTEGER NOT NULL,
+    outstanding_balance_cents INTEGER NOT NULL,
+    total_spent_cents INTEGER NOT NULL,
+    notes TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_customer_store_name ON CustomerRecord(store_id, name);
+
+CREATE TABLE IF NOT EXISTS SaleInvoiceRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    branch_code TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    sequence_number INTEGER NOT NULL,
+    customer_id TEXT,
+    customer_name TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    pricing_tier TEXT NOT NULL,
+    line_items_json TEXT NOT NULL,
+    subtotal_cents INTEGER NOT NULL,
+    discount_cents INTEGER NOT NULL,
+    tax_cents INTEGER NOT NULL,
+    total_cents INTEGER NOT NULL,
+    paid_cents INTEGER NOT NULL,
+    due_cents INTEGER NOT NULL,
+    change_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    payment_status TEXT NOT NULL,
+    payments_json TEXT NOT NULL,
+    note TEXT NOT NULL,
+    cashier_uid TEXT NOT NULL,
+    cashier_email TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, invoice_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_invoice_store_created ON SaleInvoiceRecord(store_id, created_at_ms);
+
+CREATE TABLE IF NOT EXISTS SalePaymentRecordTable (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    invoice_id TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    customer_id TEXT,
+    customer_name TEXT NOT NULL,
+    method TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    reference TEXT NOT NULL,
+    note TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_store_created ON SalePaymentRecordTable(store_id, created_at_ms);
+
+CREATE TABLE IF NOT EXISTS CustomerLedgerRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
+    invoice_id TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    entry_type TEXT NOT NULL,
+    delta_cents INTEGER NOT NULL,
+    balance_after_cents INTEGER NOT NULL,
+    payment_method TEXT NOT NULL,
+    reference TEXT NOT NULL,
+    note TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ledger_store_customer ON CustomerLedgerRecord(store_id, customer_id, created_at_ms);

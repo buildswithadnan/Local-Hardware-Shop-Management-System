@@ -1,0 +1,117 @@
+CREATE TABLE IF NOT EXISTS BranchRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS InventoryBalanceRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    on_hand_scaled INTEGER NOT NULL,
+    reserved_scaled INTEGER NOT NULL,
+    damaged_scaled INTEGER NOT NULL,
+    reorder_point_scaled INTEGER NOT NULL,
+    weighted_avg_cost_cents INTEGER NOT NULL,
+    valuation_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    is_low_stock INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 0,
+    last_movement_id TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, branch_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_inv_bal_store_branch ON InventoryBalanceRecord(store_id, branch_id);
+
+CREATE TABLE IF NOT EXISTS InventoryMovementRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    movement_type TEXT NOT NULL,
+    delta_scaled INTEGER NOT NULL,
+    balance_before_scaled INTEGER NOT NULL,
+    balance_after_scaled INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL,
+    wac_before_cents INTEGER NOT NULL,
+    wac_after_cents INTEGER NOT NULL,
+    total_value_delta_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    reference_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    note TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_inv_mov_store_branch ON InventoryMovementRecord(store_id, branch_id, created_at_ms);
+
+CREATE TABLE IF NOT EXISTS StockCountRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    expected_scaled INTEGER NOT NULL,
+    counted_scaled INTEGER NOT NULL,
+    variance_scaled INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL,
+    variance_value_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    note TEXT NOT NULL,
+    movement_id TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS StockTransferRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    from_branch_id TEXT NOT NULL,
+    from_branch_name TEXT NOT NULL,
+    to_branch_id TEXT NOT NULL,
+    to_branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    qty_scaled INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL,
+    total_value_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    note TEXT NOT NULL,
+    out_movement_id TEXT NOT NULL,
+    in_movement_id TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);

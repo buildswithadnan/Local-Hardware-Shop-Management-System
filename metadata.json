@@ -1,0 +1,6 @@
+{
+  "name": "THSMS",
+  "description": "THSMS Kotlin Multiplatform store, session, and employee membership management system",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

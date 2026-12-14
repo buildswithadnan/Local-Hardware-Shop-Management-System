@@ -1,0 +1,664 @@
+CREATE TABLE SessionRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    uid TEXT NOT NULL,
+    email TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    photo_url TEXT,
+    email_verified INTEGER NOT NULL DEFAULT 1,
+    id_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at_ms INTEGER NOT NULL,
+    environment TEXT NOT NULL,
+    platform_label TEXT NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE StoreRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    code TEXT NOT NULL,
+    currency_code TEXT NOT NULL,
+    timezone TEXT NOT NULL,
+    owner_uid TEXT NOT NULL,
+    environment TEXT NOT NULL,
+    initialized INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE MembershipRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    email TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    status TEXT NOT NULL,
+    invited_by_uid TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE EnvironmentConfigRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    environment TEXT NOT NULL,
+    project_id TEXT NOT NULL,
+    database_id TEXT NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+selectSessionById:
+SELECT * FROM SessionRecord WHERE id = ?;
+
+upsertSession:
+INSERT OR REPLACE INTO SessionRecord(
+    id, uid, email, display_name, photo_url, email_verified, id_token, refresh_token,
+    expires_at_ms, environment, platform_label, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteAllSessions:
+DELETE FROM SessionRecord;
+
+selectAllStores:
+SELECT * FROM StoreRecord ORDER BY updated_at_ms DESC;
+
+upsertStore:
+INSERT OR REPLACE INTO StoreRecord(
+    id, name, code, currency_code, timezone, owner_uid, environment, initialized,
+    member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteAllStores:
+DELETE FROM StoreRecord;
+
+selectMembersByStore:
+SELECT * FROM MembershipRecord WHERE store_id = ? ORDER BY created_at_ms ASC;
+
+upsertMembership:
+INSERT OR REPLACE INTO MembershipRecord(
+    id, store_id, user_id, email, display_name, role, status, invited_by_uid,
+    member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteMembersByStore:
+DELETE FROM MembershipRecord WHERE store_id = ?;
+
+deleteAllMembers:
+DELETE FROM MembershipRecord;
+
+selectEnvironmentConfig:
+SELECT * FROM EnvironmentConfigRecord WHERE id = 'active';
+
+upsertEnvironmentConfig:
+INSERT OR REPLACE INTO EnvironmentConfigRecord(
+    id, environment, project_id, database_id, updated_at_ms
+) VALUES ('active', ?, ?, ?, ?);
+
+CREATE TABLE CategoryRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    code TEXT NOT NULL,
+    description TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE BrandRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    code TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE ProductRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    category_id TEXT NOT NULL,
+    category_name TEXT NOT NULL,
+    brand_id TEXT NOT NULL,
+    brand_name TEXT NOT NULL,
+    barcode TEXT NOT NULL,
+    barcode_format TEXT NOT NULL,
+    unit_price_cents INTEGER NOT NULL,
+    wholesale_price_cents INTEGER NOT NULL DEFAULT 0,
+    cost_price_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    image_url TEXT,
+    initial_stock_qty INTEGER NOT NULL,
+    current_stock_qty INTEGER NOT NULL,
+    reorder_point INTEGER NOT NULL,
+    stock_location TEXT NOT NULL,
+    stock_initialized INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, sku),
+    UNIQUE(store_id, barcode)
+);
+
+CREATE INDEX idx_product_store_barcode ON ProductRecord(store_id, barcode);
+CREATE INDEX idx_product_store_sku ON ProductRecord(store_id, sku);
+
+CREATE TABLE PriceHistoryRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    previous_price_cents INTEGER NOT NULL,
+    new_price_cents INTEGER NOT NULL,
+    previous_cost_cents INTEGER NOT NULL,
+    new_cost_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    changed_by_uid TEXT NOT NULL,
+    changed_by_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE StockInitRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    reorder_point INTEGER NOT NULL,
+    location TEXT NOT NULL,
+    note TEXT NOT NULL,
+    initialized_by_uid TEXT NOT NULL,
+    initialized_by_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+selectCategoriesByStore:
+SELECT * FROM CategoryRecord WHERE store_id = ? ORDER BY name ASC;
+
+upsertCategory:
+INSERT OR REPLACE INTO CategoryRecord(
+    id, store_id, name, code, description, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteCategoryById:
+DELETE FROM CategoryRecord WHERE id = ?;
+
+deleteCategoriesByStore:
+DELETE FROM CategoryRecord WHERE store_id = ?;
+
+deleteAllCategories:
+DELETE FROM CategoryRecord;
+
+selectBrandsByStore:
+SELECT * FROM BrandRecord WHERE store_id = ? ORDER BY name ASC;
+
+upsertBrand:
+INSERT OR REPLACE INTO BrandRecord(
+    id, store_id, name, code, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteBrandById:
+DELETE FROM BrandRecord WHERE id = ?;
+
+deleteBrandsByStore:
+DELETE FROM BrandRecord WHERE store_id = ?;
+
+deleteAllBrands:
+DELETE FROM BrandRecord;
+
+selectProductsByStore:
+SELECT * FROM ProductRecord WHERE store_id = ? ORDER BY updated_at_ms DESC;
+
+selectProductByBarcode:
+SELECT * FROM ProductRecord WHERE store_id = ? AND barcode = ? LIMIT 1;
+
+selectProductBySku:
+SELECT * FROM ProductRecord WHERE store_id = ? AND sku = ? LIMIT 1;
+
+searchProductsByStore:
+SELECT * FROM ProductRecord
+WHERE store_id = :storeId
+  AND (
+    LOWER(name) LIKE '%' || LOWER(:query) || '%'
+    OR LOWER(sku) LIKE '%' || LOWER(:query) || '%'
+    OR LOWER(barcode) LIKE '%' || LOWER(:query) || '%'
+    OR LOWER(category_name) LIKE '%' || LOWER(:query) || '%'
+    OR LOWER(brand_name) LIKE '%' || LOWER(:query) || '%'
+  )
+ORDER BY updated_at_ms DESC;
+
+upsertProduct:
+INSERT OR REPLACE INTO ProductRecord(
+    id, store_id, sku, name, description, category_id, category_name, brand_id, brand_name,
+    barcode, barcode_format, unit_price_cents, wholesale_price_cents, cost_price_cents, currency_code, image_url,
+    initial_stock_qty, current_stock_qty, reorder_point, stock_location, stock_initialized,
+    is_active, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteProductById:
+DELETE FROM ProductRecord WHERE id = ?;
+
+deleteProductsByStore:
+DELETE FROM ProductRecord WHERE store_id = ?;
+
+deleteAllProducts:
+DELETE FROM ProductRecord;
+
+selectPriceHistoryByProduct:
+SELECT * FROM PriceHistoryRecord WHERE store_id = ? AND product_id = ? ORDER BY created_at_ms DESC;
+
+selectPriceHistoryByStore:
+SELECT * FROM PriceHistoryRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+upsertPriceHistory:
+INSERT OR REPLACE INTO PriceHistoryRecord(
+    id, store_id, product_id, sku, previous_price_cents, new_price_cents,
+    previous_cost_cents, new_cost_cents, currency_code, reason,
+    changed_by_uid, changed_by_email, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deletePriceHistoryByStore:
+DELETE FROM PriceHistoryRecord WHERE store_id = ?;
+
+deleteAllPriceHistory:
+DELETE FROM PriceHistoryRecord;
+
+selectStockInitsByStore:
+SELECT * FROM StockInitRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+upsertStockInit:
+INSERT OR REPLACE INTO StockInitRecord(
+    id, store_id, product_id, sku, quantity, reorder_point, location, note,
+    initialized_by_uid, initialized_by_email, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteStockInitsByStore:
+DELETE FROM StockInitRecord WHERE store_id = ?;
+
+deleteAllStockInits:
+DELETE FROM StockInitRecord;
+
+-- --- Phase 3: Branch-Aware Inventory, Movements, Costing, Counts & Transfers ---
+
+CREATE TABLE BranchRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, code)
+);
+
+CREATE TABLE InventoryBalanceRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    on_hand_scaled INTEGER NOT NULL,
+    reserved_scaled INTEGER NOT NULL,
+    damaged_scaled INTEGER NOT NULL,
+    reorder_point_scaled INTEGER NOT NULL,
+    weighted_avg_cost_cents INTEGER NOT NULL,
+    valuation_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    is_low_stock INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 0,
+    last_movement_id TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, branch_id, product_id)
+);
+
+CREATE INDEX idx_inv_bal_store_branch ON InventoryBalanceRecord(store_id, branch_id);
+
+CREATE TABLE InventoryMovementRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    movement_type TEXT NOT NULL,
+    delta_scaled INTEGER NOT NULL,
+    balance_before_scaled INTEGER NOT NULL,
+    balance_after_scaled INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL,
+    wac_before_cents INTEGER NOT NULL,
+    wac_after_cents INTEGER NOT NULL,
+    total_value_delta_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    reference_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    note TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_inv_mov_store_branch ON InventoryMovementRecord(store_id, branch_id, created_at_ms);
+
+CREATE TABLE StockCountRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    expected_scaled INTEGER NOT NULL,
+    counted_scaled INTEGER NOT NULL,
+    variance_scaled INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL,
+    variance_value_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    note TEXT NOT NULL,
+    movement_id TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE StockTransferRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    from_branch_id TEXT NOT NULL,
+    from_branch_name TEXT NOT NULL,
+    to_branch_id TEXT NOT NULL,
+    to_branch_name TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    unit_of_measure TEXT NOT NULL,
+    qty_scaled INTEGER NOT NULL,
+    unit_cost_cents INTEGER NOT NULL,
+    total_value_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    note TEXT NOT NULL,
+    out_movement_id TEXT NOT NULL,
+    in_movement_id TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+selectBranchesByStore:
+SELECT * FROM BranchRecord WHERE store_id = ? ORDER BY is_default DESC, name ASC;
+
+upsertBranch:
+INSERT OR REPLACE INTO BranchRecord(
+    id, store_id, code, name, address, is_default, is_active, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteBranchesByStore:
+DELETE FROM BranchRecord WHERE store_id = ?;
+
+deleteAllBranches:
+DELETE FROM BranchRecord;
+
+selectBalancesByStore:
+SELECT * FROM InventoryBalanceRecord WHERE store_id = ? ORDER BY product_name ASC;
+
+selectBalancesByBranch:
+SELECT * FROM InventoryBalanceRecord WHERE store_id = ? AND branch_id = ? ORDER BY product_name ASC;
+
+upsertInventoryBalance:
+INSERT OR REPLACE INTO InventoryBalanceRecord(
+    id, store_id, branch_id, branch_name, product_id, sku, product_name, unit_of_measure,
+    on_hand_scaled, reserved_scaled, damaged_scaled, reorder_point_scaled,
+    weighted_avg_cost_cents, valuation_cents, currency_code, is_low_stock,
+    version, last_movement_id, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteBalancesByStore:
+DELETE FROM InventoryBalanceRecord WHERE store_id = ?;
+
+deleteAllBalances:
+DELETE FROM InventoryBalanceRecord;
+
+selectMovementsByStore:
+SELECT * FROM InventoryMovementRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+selectMovementsByBranch:
+SELECT * FROM InventoryMovementRecord WHERE store_id = ? AND branch_id = ? ORDER BY created_at_ms DESC;
+
+upsertInventoryMovement:
+INSERT OR REPLACE INTO InventoryMovementRecord(
+    id, store_id, branch_id, branch_name, product_id, sku, product_name, unit_of_measure,
+    movement_type, delta_scaled, balance_before_scaled, balance_after_scaled,
+    unit_cost_cents, wac_before_cents, wac_after_cents, total_value_delta_cents,
+    currency_code, reference_id, reason, note, actor_uid, actor_email,
+    idempotency_key, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteMovementsByStore:
+DELETE FROM InventoryMovementRecord WHERE store_id = ?;
+
+deleteAllMovements:
+DELETE FROM InventoryMovementRecord;
+
+selectStockCountsByStore:
+SELECT * FROM StockCountRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+selectStockCountsByBranch:
+SELECT * FROM StockCountRecord WHERE store_id = ? AND branch_id = ? ORDER BY created_at_ms DESC;
+
+upsertStockCount:
+INSERT OR REPLACE INTO StockCountRecord(
+    id, store_id, branch_id, branch_name, product_id, sku, product_name, unit_of_measure,
+    expected_scaled, counted_scaled, variance_scaled, unit_cost_cents, variance_value_cents,
+    currency_code, note, movement_id, actor_uid, actor_email, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteStockCountsByStore:
+DELETE FROM StockCountRecord WHERE store_id = ?;
+
+deleteAllStockCounts:
+DELETE FROM StockCountRecord;
+
+selectStockTransfersByStore:
+SELECT * FROM StockTransferRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+upsertStockTransfer:
+INSERT OR REPLACE INTO StockTransferRecord(
+    id, store_id, from_branch_id, from_branch_name, to_branch_id, to_branch_name,
+    product_id, sku, product_name, unit_of_measure, qty_scaled, unit_cost_cents,
+    total_value_cents, currency_code, note, out_movement_id, in_movement_id,
+    actor_uid, actor_email, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteStockTransfersByStore:
+DELETE FROM StockTransferRecord WHERE store_id = ?;
+
+deleteAllStockTransfers:
+DELETE FROM StockTransferRecord;
+
+-- --- Phase 4: POS Customers, Sales Invoices, Payments & Customer Ledger ---
+
+CREATE TABLE CustomerRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
+    address TEXT NOT NULL,
+    default_pricing_tier TEXT NOT NULL,
+    credit_limit_cents INTEGER NOT NULL,
+    outstanding_balance_cents INTEGER NOT NULL,
+    total_spent_cents INTEGER NOT NULL,
+    notes TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_customer_store_name ON CustomerRecord(store_id, name);
+
+CREATE TABLE SaleInvoiceRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    branch_id TEXT NOT NULL,
+    branch_name TEXT NOT NULL,
+    branch_code TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    sequence_number INTEGER NOT NULL,
+    customer_id TEXT,
+    customer_name TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    pricing_tier TEXT NOT NULL,
+    line_items_json TEXT NOT NULL,
+    subtotal_cents INTEGER NOT NULL,
+    discount_cents INTEGER NOT NULL,
+    tax_cents INTEGER NOT NULL,
+    total_cents INTEGER NOT NULL,
+    paid_cents INTEGER NOT NULL,
+    due_cents INTEGER NOT NULL,
+    change_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    payment_status TEXT NOT NULL,
+    payments_json TEXT NOT NULL,
+    note TEXT NOT NULL,
+    cashier_uid TEXT NOT NULL,
+    cashier_email TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, invoice_number)
+);
+
+CREATE INDEX idx_invoice_store_created ON SaleInvoiceRecord(store_id, created_at_ms);
+
+CREATE TABLE SalePaymentRecordTable (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    invoice_id TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    customer_id TEXT,
+    customer_name TEXT NOT NULL,
+    method TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    reference TEXT NOT NULL,
+    note TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_payment_store_created ON SalePaymentRecordTable(store_id, created_at_ms);
+
+CREATE TABLE CustomerLedgerRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
+    invoice_id TEXT NOT NULL,
+    invoice_number TEXT NOT NULL,
+    entry_type TEXT NOT NULL,
+    delta_cents INTEGER NOT NULL,
+    balance_after_cents INTEGER NOT NULL,
+    payment_method TEXT NOT NULL,
+    reference TEXT NOT NULL,
+    note TEXT NOT NULL,
+    actor_uid TEXT NOT NULL,
+    actor_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX idx_ledger_store_customer ON CustomerLedgerRecord(store_id, customer_id, created_at_ms);
+
+selectCustomersByStore:
+SELECT * FROM CustomerRecord WHERE store_id = ? ORDER BY name ASC;
+
+upsertCustomer:
+INSERT OR REPLACE INTO CustomerRecord(
+    id, store_id, name, phone, email, address, default_pricing_tier,
+    credit_limit_cents, outstanding_balance_cents, total_spent_cents, notes,
+    is_active, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteCustomersByStore:
+DELETE FROM CustomerRecord WHERE store_id = ?;
+
+deleteAllCustomers:
+DELETE FROM CustomerRecord;
+
+selectInvoicesByStore:
+SELECT * FROM SaleInvoiceRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+upsertSaleInvoice:
+INSERT OR REPLACE INTO SaleInvoiceRecord(
+    id, store_id, branch_id, branch_name, branch_code, invoice_number, sequence_number,
+    customer_id, customer_name, customer_phone, pricing_tier, line_items_json,
+    subtotal_cents, discount_cents, tax_cents, total_cents, paid_cents, due_cents,
+    change_cents, currency_code, payment_status, payments_json, note,
+    cashier_uid, cashier_email, idempotency_key, member_uids_csv, created_at_ms, updated_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteInvoicesByStore:
+DELETE FROM SaleInvoiceRecord WHERE store_id = ?;
+
+deleteAllInvoices:
+DELETE FROM SaleInvoiceRecord;
+
+selectPaymentsByStore:
+SELECT * FROM SalePaymentRecordTable WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+upsertSalePayment:
+INSERT OR REPLACE INTO SalePaymentRecordTable(
+    id, store_id, invoice_id, invoice_number, customer_id, customer_name,
+    method, amount_cents, reference, note, actor_uid, actor_email, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deletePaymentsByStore:
+DELETE FROM SalePaymentRecordTable WHERE store_id = ?;
+
+deleteAllPayments:
+DELETE FROM SalePaymentRecordTable;
+
+selectLedgerEntriesByStore:
+SELECT * FROM CustomerLedgerRecord WHERE store_id = ? ORDER BY created_at_ms DESC;
+
+upsertCustomerLedgerEntry:
+INSERT OR REPLACE INTO CustomerLedgerRecord(
+    id, store_id, customer_id, customer_name, invoice_id, invoice_number, entry_type,
+    delta_cents, balance_after_cents, payment_method, reference, note,
+    actor_uid, actor_email, member_uids_csv, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteLedgerEntriesByStore:
+DELETE FROM CustomerLedgerRecord WHERE store_id = ?;
+
+deleteAllLedgerEntries:
+DELETE FROM CustomerLedgerRecord;
+
+

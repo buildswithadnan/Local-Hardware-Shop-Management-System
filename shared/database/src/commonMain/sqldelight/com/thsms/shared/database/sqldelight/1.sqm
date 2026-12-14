@@ -1,0 +1,84 @@
+CREATE TABLE IF NOT EXISTS CategoryRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    code TEXT NOT NULL,
+    description TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS BrandRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    code TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ProductRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    category_id TEXT NOT NULL,
+    category_name TEXT NOT NULL,
+    brand_id TEXT NOT NULL,
+    brand_name TEXT NOT NULL,
+    barcode TEXT NOT NULL,
+    barcode_format TEXT NOT NULL,
+    unit_price_cents INTEGER NOT NULL,
+    cost_price_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    image_url TEXT,
+    initial_stock_qty INTEGER NOT NULL,
+    current_stock_qty INTEGER NOT NULL,
+    reorder_point INTEGER NOT NULL,
+    stock_location TEXT NOT NULL,
+    stock_initialized INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    UNIQUE(store_id, sku),
+    UNIQUE(store_id, barcode)
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_store_barcode ON ProductRecord(store_id, barcode);
+CREATE INDEX IF NOT EXISTS idx_product_store_sku ON ProductRecord(store_id, sku);
+
+CREATE TABLE IF NOT EXISTS PriceHistoryRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    previous_price_cents INTEGER NOT NULL,
+    new_price_cents INTEGER NOT NULL,
+    previous_cost_cents INTEGER NOT NULL,
+    new_cost_cents INTEGER NOT NULL,
+    currency_code TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    changed_by_uid TEXT NOT NULL,
+    changed_by_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS StockInitRecord (
+    id TEXT NOT NULL PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    product_id TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    reorder_point INTEGER NOT NULL,
+    location TEXT NOT NULL,
+    note TEXT NOT NULL,
+    initialized_by_uid TEXT NOT NULL,
+    initialized_by_email TEXT NOT NULL,
+    member_uids_csv TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);

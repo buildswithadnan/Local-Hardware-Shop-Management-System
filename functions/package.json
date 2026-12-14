@@ -1,0 +1,15 @@
+{
+  "name": "thsms-functions",
+  "description": "Firebase Cloud Functions for THSMS product catalog, SKU allocation, atomic barcode uniqueness, CSV import, and stock initialization.",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test functions.test.js inventory.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.2.0",
+    "firebase-functions": "^6.3.2"
+  }
+}
